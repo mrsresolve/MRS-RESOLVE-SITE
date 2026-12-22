@@ -22,6 +22,28 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+
+  /**
+   * Sitelinks de anúncios antigos apontam pra URLs que não existem mais
+   * neste site (/pintura/..., /pintor/brasilia). Em vez de 404, manda pra
+   * home — redirect temporário (307) porque essas URLs podem voltar a
+   * existir no futuro. Cada caminho aparece com e sem barra final: com
+   * trailingSlash:true ligado, não dá pra saber com certeza em que ordem o
+   * Next resolve isso antes do redirect, então cobre os dois formatos.
+   */
+  async redirects() {
+    const caminhosAntigos = [
+      "/pintura/brasilia",
+      "/pintura/fachada",
+      "/pintura/comercial",
+      "/pintor/brasilia",
+    ];
+
+    return caminhosAntigos.flatMap((caminho) => [
+      { source: caminho, destination: "/", permanent: false },
+      { source: `${caminho}/`, destination: "/", permanent: false },
+    ]);
+  },
 };
 
 export default nextConfig;

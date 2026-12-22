@@ -4,7 +4,7 @@ import { WhatsAppLink } from "./WhatsAppLink";
 
 export function FinalCta() {
   return (
-    <section className="section section--tight">
+    <section className="section section--tight" id="orcamento">
       <div className="shell">
         <div className="final-cta">
           <h2>Precisa pintar?</h2>

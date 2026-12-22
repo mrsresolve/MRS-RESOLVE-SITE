@@ -49,6 +49,17 @@ export const viewport: Viewport = {
 };
 
 /**
+ * Tag de conversão do Google Ads — fixa no código (não vem do banco como
+ * GTM/GA4/Meta Pixel em getTagConfig()). A campanha ativa depende dela, por
+ * isso não fica atrás de configuração editável em /admin/tags: funciona a
+ * partir do primeiro deploy, sem depender de ninguém preencher o painel.
+ * Se um dia o campo "google_ads" de /admin/tags for preenchido também,
+ * revise esse bloco para não carregar o gtag.js duas vezes.
+ */
+const GOOGLE_ADS_CONVERSION_ID = "AW-18408807505";
+const GOOGLE_ADS_QUOTE_CONVERSION_LABEL = "N4m-CLTBpuccENG4gMpE";
+
+/**
  * getTagConfig() lê o banco a cada visita — por isso todo o site público
  * deixa de ser pré-renderizado estático e passa a renderizar por request.
  * É a troca deliberada por ter os IDs de rastreio editáveis sem deploy;
@@ -92,6 +103,48 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
           </noscript>
         </>
       ) : null}
+
+      <Script
+        src={`https://www.googletagmanager.com/gtag/js?id=${GOOGLE_ADS_CONVERSION_ID}`}
+        strategy="afterInteractive"
+      />
+      <Script id="google-ads-conversion-tag" strategy="afterInteractive">
+        {`window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+gtag('config', '${GOOGLE_ADS_CONVERSION_ID}');`}
+      </Script>
+
+      {/*
+        Dispara a conversão "Solicitar cotação" no clique de qualquer link
+        de WhatsApp (wa.me / api.whatsapp.com) ou telefone (tel:), nunca no
+        carregamento da página. Um único listener delegado no document, em
+        vez de um handler por botão, cobre também botões futuros sem
+        precisar editar este arquivo de novo. Não chama preventDefault, e
+        gtag só é usado se existir (bloqueador de anúncios não impede a
+        navegação para o WhatsApp/telefone).
+      */}
+      <Script id="google-ads-conversion-click" strategy="afterInteractive">
+        {`(function(){
+  if (window.__mrsGadsConversionBound) return;
+  window.__mrsGadsConversionBound = true;
+  document.addEventListener("click", function (e) {
+    var a = e.target && e.target.closest ? e.target.closest("a[href]") : null;
+    if (!a) return;
+    var href = a.getAttribute("href") || "";
+    var isWhatsApp = href.indexOf("wa.me") !== -1 || href.indexOf("api.whatsapp.com") !== -1;
+    var isTel = href.indexOf("tel:") === 0;
+    if (!isWhatsApp && !isTel) return;
+    if (typeof window.gtag === "function") {
+      window.gtag("event", "conversion", {
+        send_to: "${GOOGLE_ADS_CONVERSION_ID}/${GOOGLE_ADS_QUOTE_CONVERSION_LABEL}",
+        value: 1.0,
+        currency: "BRL"
+      });
+    }
+  }, true);
+})();`}
+      </Script>
 
       <a className="skip-link" href="#conteudo">
         Ir para o conteúdo
